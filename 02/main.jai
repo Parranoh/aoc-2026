@@ -47,5 +47,3 @@ main :: () {
 
 #import "Basic";
 #import "File";
-
-// vim:ft=c

@@ -52,4 +52,3 @@ main :: () {
 #import "Basic";
 #import "File";
 #import "String";
-// vim:ft=c
