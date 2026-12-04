@@ -28,8 +28,7 @@ main :: () {
 			case;
 				continue;
 		}
-		step := next - curr;
-		if step > 6 then step -= 6;
+		step := (next - curr) % 6;
 		distance += step;
 	}
 	print("%\n", distance);

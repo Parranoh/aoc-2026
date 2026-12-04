@@ -9,59 +9,46 @@ main :: () {
 		ht[id] += 1;
 		id, ok = parse_int(*str, spaces = "\n");
 	}
-	max_val, max_elem := 0;
-	for ht {
-		if it > max_val {
-			max_val = it;
-			max_elem = it_index;
-		}
+	{
+		first := find_max(ht);
+		ht[first] = 0;
+		second := find_max(ht);
+		ht[second] = 0;
+		third := find_max(ht);
+		print("%\n", first * second * third);
 	}
-	ht[max_elem] = 0;
-	first := max_elem;
-	max_val = 0;
-	for ht {
-		if it > max_val {
-			max_val = it;
-			max_elem = it_index;
-		}
+	{
+		first := find_min(ht);
+		ht[first] = 0;
+		second := find_min(ht);
+		ht[second] = 0;
+		third := find_min(ht);
+		print("%\n", first * second * third);
 	}
-	ht[max_elem] = 0;
-	second := max_elem;
-	max_val = 0;
-	for ht {
-		if it > max_val {
-			max_val = it;
-			max_elem = it_index;
-		}
-	}
-	print("%\n", first * second * max_elem);
+}
 
-	min_val, min_elem := ht.count;
-	for ht {
-		if it > 0 && it < min_val {
-			min_val = it;
-			min_elem = it_index;
+find_max :: (a: [] int) -> int {
+	res := -1;
+	max := -1;
+	for a {
+		if it > max {
+			max = it;
+			res = it_index;
 		}
 	}
-	ht[min_elem] = 0;
-	least := min_elem;
-	min_val = ht.count;
-	for ht {
-		if it > 0 && it < min_val {
-			min_val = it;
-			min_elem = it_index;
+	return res;
+}
+
+find_min :: (a: [] int) -> int {
+	res := -1;
+	min := -1;
+	for a {
+		if it > 0 && (min < 0 || it < min) {
+			min = it;
+			res = it_index;
 		}
 	}
-	ht[min_elem] = 0;
-	least2 := min_elem;
-	min_val = ht.count;
-	for ht {
-		if it > 0 && it < min_val {
-			min_val = it;
-			min_elem = it_index;
-		}
-	}
-	print("%\n", least * least2 * min_elem);
+	return res;
 }
 
 #import "Basic";
