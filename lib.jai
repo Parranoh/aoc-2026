@@ -1,0 +1,164 @@
+minmax :: (a: s64, b: s64) -> min: s64, max: s64 {
+	if a <= b then return a, b;
+	else return b, a;
+}
+
+array_reserve_liberally :: inline (a: *[..] $T, desired_capacity: s64) {
+	capacity := max(a.allocated, 8);
+	while capacity<desired_capacity capacity *= 2;
+	array_reserve(a, capacity);
+}
+
+array_resize :: inline (a: *[..] $T, desired_count: s64, default_element: $T) {
+	if desired_count < a.count {
+		array_resize(a, desired_count);
+	} else {
+		array_reserve_liberally(a, desired_count);
+		while a.count < desired_count array_add(default_element);
+	}
+}
+
+array_grow_to_contain_index :: inline (a: *[..] $T, index: s64) {
+	if index < a.count then return;
+	array_reserve_liberally(a, index+1);
+	array_resize(a, index+1);
+}
+
+array_set_all :: inline (a: [] $T, x: $T) {
+	for *a it.* = x;
+}
+
+drop_bytes :: inline (s: *string, count: s64) {
+	assert(count >= 0);
+	assert(count <= s.count);
+	s.data += count;
+	s.count -= count;
+}
+
+Pos :: struct {
+	x, y: s64;
+}
+
+operator == :: inline (a: Pos, b: Pos) -> bool {
+	return a.x == b.x && a.y == b.y;
+}
+
+Edge :: struct {
+	v, w: s64;
+}
+
+Graph :: struct {
+	offsets: [..] s64;
+	neighbors: [..] s64;
+}
+
+degree :: inline (g: Graph, v: s64) -> s64 {
+	if v >= g.offsets.count then return 0;
+	return
+		(ifx v+1 < xx g.offsets.count
+		then g.offsets[v+1]
+		else xx g.neighbors.count)
+		- g.offsets[v];
+}
+
+num_vertices :: inline (g: Graph) -> s64 {
+	return g.offsets.count;
+}
+
+num_edges :: inline (g: Graph) -> s64 {
+	return g.neighbors.count;
+}
+
+edge_list_to_offset_array :: (edges: [] Edge) -> Graph {
+	g: Graph;
+	for e: edges {
+		array_grow_to_contain_index(*g.offsets, e.v);
+		g.offsets[e.v] += 1;
+	}
+	for 0..g.offsets.count-2 {
+		g.offsets[it+1] += g.offsets[it];
+	}
+	array_resize(*g.neighbors, edges.count);
+	for e: edges {
+		g.offsets[e.v] -= 1;
+		g.neighbors[g.offsets[e.v]] = e.w;
+	}
+	return g;
+}
+
+bfs :: (g: *Graph, dist: [] s64, q: *[..] s64) {
+	array_reserve(q, g.offsets.count);
+	for :vertices g dist[it] = -1;
+	for q.* {
+		dist[it] = 0;
+	}
+	for v: q.* {
+		dv := dist[v];
+		for w: neighbors(g, v) {
+			if dist[w] < 0 {
+				dist[w] = dv+1;
+				array_add(q, w);
+			}
+		}
+	}
+}
+
+toposort :: (g: *Graph, indegs: *[..] s64) -> order: [] s64 {
+	order: [..] s64;
+	array_reset_keeping_memory(indegs);
+	array_resize(indegs, num_vertices(g.*));
+	array_reserve(*order, num_vertices(g.*));
+	for :edges v, w: g {
+		indegs.*[w] += 1;
+	}
+	for :vertices g {
+		if indegs.*[it] == 0 then array_add(*order, it);
+	}
+	for v: order {
+		for w: neighbors(g, v) {
+			indegs.*[w] -= 1;
+			if indegs.*[w] == 0 then array_add(*order, w);
+		}
+	}
+	return order;
+}
+
+vertices :: (g: *Graph, body: Code, flags: For_Flags) #expand {
+	assert(flags == 0, "flags make no sense for graphs");
+	for `it: 0..num_vertices(g)-1 {
+		#insert body;
+	}
+}
+
+/*
+for :edges v, w: g
+iterates through all edges from v to w in g
+*/
+edges :: (g: *Graph, body: Code, flags: For_Flags) #expand {
+	assert(flags == 0, "flags make no sense for graphs");
+	for :vertices `it: g {
+		for `it_index: neighbors(g, `it) {
+			#insert body;
+		}
+	}
+}
+
+Neighbors_Iterator :: struct {
+	g: Graph;
+	v: s64;
+}
+
+neighbors :: inline (g: Graph, v: s64) -> Neighbors_Iterator {
+	return .{ g, v };
+}
+
+for_expansion :: (using n: *Neighbors_Iterator, body: Code, flags: For_Flags) #expand {
+	assert(flags == 0, "flags make no sense for graphs");
+	for `it_index: 0..degree(g, v)-1 {
+		`it := g.neighbors[g.offsets[v]+`it_index];
+		#insert body;
+	}
+}
+
+#scope_file
+#import "Basic";
