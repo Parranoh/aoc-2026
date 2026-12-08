@@ -99,4 +99,4 @@ parse_edges :: (input: string) -> [..] Edge {
 #import "File";
 #import "Math";
 #import "String";
-#import "../lib";
+#import,file "../lib.jai";

@@ -317,4 +317,4 @@ parse_instructions ::
 #import "File";
 #import "String";
 #import "Hash_Table";
-#import "../lib";
+#import,file "../lib.jai";
