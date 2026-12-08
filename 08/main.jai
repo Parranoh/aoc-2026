@@ -1,7 +1,4 @@
-large :: 100_000_000_000_000;
-sqrt_large :: 14_142_135;
-required_length :: 2*sqrt_large + 1;
-sqrt_sqrt_large :: 7521;
+LARGE :: 100_000_000_000_000;
 
 main :: () {
 	input := read_entire_file("input.txt");
@@ -11,33 +8,30 @@ main :: () {
 	drop_bytes(*input, 17); // "\nPassword start: "
 	password_start:, ok = parse_int(*input, spaces = "\n");
 	assert(ok);
-	password_start -= 1;
 	drop_bytes(*input, 18); // "\nPassword length: "
 	password_length:, ok = parse_int(*input, spaces = "\n");
 	assert(ok);
 
-	str: [..] u8;
-	array_reserve(*str, required_length);
-	for seed array_add(*str, it);
-
-	for i: 0..sqrt_sqrt_large-1 {
-		assert(str.count == seed.count+i*(i+1)/2);
-		for < j: 0..i array_add(*str, str[i + j]);
+	password_start -= 1;
+	password: [..] u8;
+	for base: s64.[0, LARGE] {
+		for base+password_start..base+password_start+password_length-1 {
+			idx := it;
+			while idx >= seed.count {
+				idx -= seed.count;
+				prev: = cast(s64)((sqrt(8*cast(float64)idx+1)-1)/2);
+				offset := idx - prev*(prev+1)/2;
+				idx = 2*prev - offset;
+			}
+			array_add(*password, seed[idx]);
+		}
+		print("%\n", to_string(password));
+		array_reset_keeping_memory(*password);
 	}
-	assert(password_start+password_length < str.count);
-	password1 := slice(to_string(str), password_start, password_length);
-	print("%\n", password1);
-	buf: [..] u8;
-	array_reserve(*buf, password_length);
-	offset := large+password_start - seed.count-sqrt_large*(sqrt_large+1)/2;
-	for 0..password_length-1 {
-		array_add(*buf, str[required_length-1-offset-it]);
-	}
-	password2 := to_string(buf);
-	print("%\n", password2);
 }
 
 #import "Basic";
 #import "File";
+#import "Math";
 #import "String";
 #import,file "../lib.jai";
