@@ -211,4 +211,4 @@ is_complete :: (board: [] u8) -> bool {
 }
 
 #import "Bit_Operations";
-#import,file "../lib.jai";
+#import,file "lib.jai";
