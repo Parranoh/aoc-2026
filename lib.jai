@@ -43,6 +43,41 @@ operator == :: inline (a: Pos, b: Pos) -> bool {
 	return a.x == b.x && a.y == b.y;
 }
 
+operator + :: inline (a: Pos, b: Pos) -> Pos #symmetric {
+	return .{ a.x+b.x, a.y+b.y };
+}
+
+UnionFind :: struct {
+	repr: [] s64;
+	size: [] s64;
+}
+
+make_union_find :: (n: s64) -> UnionFind {
+	repr := NewArray(n, s64, initialized=false);
+	for *repr it.* = it_index;
+	size := NewArray(n, s64, initialized=false);
+	for *size it.* = 1;
+	return .{ repr, size };
+}
+
+uf_find :: (using uf: *UnionFind, x: s64) -> s64 {
+	assert(x < repr.count);
+	y := repr[x];
+	if y == x then return x;
+	res := uf_find(uf, y);
+	repr[x] = res; // path compression
+	return res;
+}
+
+uf_union :: (using uf: *UnionFind, x: s64, y: s64) {
+	rx := uf_find(uf, x);
+	ry := uf_find(uf, y);
+	if rx == ry then return;
+	if size[rx] < size[ry] then swap(*rx, *ry);
+	repr[ry] = rx;
+	size[rx] += ry;
+}
+
 Edge :: struct {
 	v, w: s64;
 }
@@ -160,5 +195,6 @@ for_expansion :: (using n: *Neighbors_Iterator, body: Code, flags: For_Flags) #e
 	}
 }
 
-#scope_file
-#import "Basic";
+using #import "Basic";
+using #import "File";
+using #import "String";
