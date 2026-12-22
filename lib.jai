@@ -24,8 +24,8 @@ array_grow_to_contain_index :: inline (a: *[..] $T, index: s64) {
 	array_resize(a, index+1);
 }
 
-array_set_all :: inline (a: [] $T, x: $T) {
-	for *a it.* = x;
+array_set_all :: inline (a: *[] $T, x: $T) {
+	for *a.* it.* = x;
 }
 
 drop_bytes :: inline (s: *string, count: s64) {
@@ -87,6 +87,11 @@ Graph :: struct {
 	neighbors: [..] s64;
 }
 
+graph_free :: inline (g: Graph) {
+	array_free(g.offsets);
+	array_free(g.neighbors);
+}
+
 degree :: inline (g: Graph, v: s64) -> s64 {
 	if v >= g.offsets.count then return 0;
 	return
@@ -108,6 +113,7 @@ edge_list_to_offset_array :: (edges: [] Edge) -> Graph {
 	g: Graph;
 	for e: edges {
 		array_grow_to_contain_index(*g.offsets, e.v);
+		array_grow_to_contain_index(*g.offsets, e.w);
 		g.offsets[e.v] += 1;
 	}
 	for 0..g.offsets.count-2 {
@@ -123,7 +129,7 @@ edge_list_to_offset_array :: (edges: [] Edge) -> Graph {
 
 bfs :: (g: *Graph, dist: [] s64, q: *[..] s64) {
 	array_reserve(q, g.offsets.count);
-	for :vertices g dist[it] = -1;
+	array_set_all(*dist, -1);
 	for q.* {
 		dist[it] = 0;
 	}
@@ -193,6 +199,50 @@ for_expansion :: (using n: *Neighbors_Iterator, body: Code, flags: For_Flags) #e
 		`it := g.neighbors[g.offsets[v]+`it_index];
 		#insert body;
 	}
+}
+
+Heap :: struct(Element: Type, Priority: Type, given_comparison_function: (Priority, Priority) -> int = null) {
+	Entry :: struct {
+		elem: Element;
+		prio: Priority;
+	}
+	entries: [..] Entry;
+	#if given_comparison_function {
+		comparison_function :: given_comparison_function;
+	} else {
+		comparison_function :: (a: Priority, b: Priority) -> int {
+			return a - b;
+		}
+	}
+}
+
+heap_insert :: (using heap: *Heap, element: heap.Element, priority: heap.Priority) {
+	idx := entries.count;
+	array_add(*entries, .{ element, priority });
+	while idx > 0 {
+		parent := (idx-1) / 2;
+		if comparison_function(entries[parent].prio, entries[idx].prio) <= 0 then break;
+		swap(*entries[parent], *entries[idx]);
+		idx = parent;
+	}
+}
+
+heap_extract_min :: (using heap: *Heap) -> (element: heap.Element, priority: heap.Priority) {
+	assert(entries.count > 0);
+	swap(*entries[0], *entries[entries.count-1]);
+	res := pop(*entries);
+	idx := 0;
+	child := 2*idx+1;
+	while child < entries.count {
+		if child+1 < entries.count && comparison_function(entries[child].prio, entries[child+1].prio) > 0 {
+			child += 1;
+		}
+		if comparison_function(entries[idx].prio, entries[child].prio) <= 0 then break;
+		swap(*entries[idx], *entries[child]);
+		idx = child;
+		child = 2*idx+1;
+	}
+	return res.elem, res.prio;
 }
 
 using #import "Basic";
